@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+model User {
+  id        String           @id // Supabase auth user id
+  email     String
+  createdAt DateTime         @default(now())
+  goal      SavingsGoal?
+  prefs     UserPreferences?
+}
+model SavingsGoal {
+  id            String        @id @default(cuid())
+  userId        String        @unique
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  carName       String
+  carImage      String        @default("")
+  targetAmount  Decimal       @db.Decimal(14, 2)
+  currency      String        @default("TND")
+  monthlyTarget Decimal       @default(0) @db.Decimal(14, 2)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  transactions  Transaction[]
+}
+model Transaction {
+  id          String      @id @default(cuid())
+  goalId      String
+  goal        SavingsGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  amount      Decimal     @db.Decimal(14, 2)
+  type        String // deposit | withdraw
+  description String      @default("")
+  date        DateTime    @db.Date
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  @@index([goalId, date])
+}
+model UserPreferences {
+  id           String @id @default(cuid())
+  userId       String @unique
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  theme        String @default("auto")
+  avatar       String @default("🚗")
+  forecastMode String @default("planned")
+}
